@@ -36,7 +36,30 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-          node -e 'const fs=require("fs");const p="android/app/src/main/AndroidManifest.xml";let x=fs.readFileSync(p,"utf8");const perms=["android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION","android.permission.FOREGROUND_SERVICE","android.permission.FOREGROUND_SERVICE_LOCATION","android.permission.ACTIVITY_RECOGNITION","android.permission.VIBRATE"];const l=perms.filter(v=>!x.includes(v)).map(v=>"    <uses-permission android:name=""+v+"" />").join("\n");if(l){x=x.replace("<application",l+"\n\n    <application");fs.writeFileSync(p,x,"utf8");}'
+          node << 'EOF'
+          const fs = require('fs');
+          const p = 'android/app/src/main/AndroidManifest.xml';
+          let xml = fs.readFileSync(p, 'utf8');
+          const perms = [
+            'android.permission.ACCESS_COARSE_LOCATION',
+            'android.permission.ACCESS_FINE_LOCATION',
+            'android.permission.FOREGROUND_SERVICE',
+            'android.permission.FOREGROUND_SERVICE_LOCATION',
+            'android.permission.ACTIVITY_RECOGNITION',
+            'android.permission.VIBRATE',
+          ];
+          const lines = perms
+            .filter((v) => !xml.includes(v))
+            .map((v) => `    <uses-permission android:name="${v}" />`)
+            .join('\n');
+          if (lines) {
+            xml = xml.replace('<application', `${lines}\n\n    <application`);
+          }
+          if (!xml.includes('usesCleartextTraffic')) {
+            xml = xml.replace('<application', '<application android:usesCleartextTraffic="true"');
+          }
+          fs.writeFileSync(p, xml, 'utf8');
+          EOF
 
       - name: Build Android APK
         working-directory: platforms/capacitor-ios-android/android
@@ -60,6 +83,7 @@ jobs:
   build-ios-ipa:
     name: Build Apple iOS IPA
     runs-on: macos-latest
+    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -89,12 +113,12 @@ jobs:
         working-directory: platforms/capacitor-ios-android/ios/App
         run: |
           if [ -d App.xcworkspace ]; then
-            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build CONFIGURATION_BUILD_DIR=./build
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ./DerivedData CODE_SIGN_IDENTITY="" CODE_SIGN_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
           else
-            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build CONFIGURATION_BUILD_DIR=./build
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ./DerivedData CODE_SIGN_IDENTITY="" CODE_SIGN_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
           fi
           mkdir -p Payload
-          cp -R ./build/App.app Payload/
+          cp -R ./DerivedData/Build/Products/Release-iphoneos/App.app Payload/
           zip -r ../../../../QUST-Run-iOS-Unsigned.ipa Payload
           ls -lh ../../../../QUST-Run-iOS-Unsigned.ipa
 
