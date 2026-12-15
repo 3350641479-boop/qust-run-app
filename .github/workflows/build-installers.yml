@@ -36,7 +36,7 @@ jobs:
           npm install
           npx cap add android
           npx cap sync android
-          node -e 'const fs=require("fs");const p="android/app/src/main/AndroidManifest.xml";let x=fs.readFileSync(p,"utf8");const perms=["android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION","android.permission.FOREGROUND_SERVICE","android.permission.FOREGROUND_SERVICE_LOCATION","android.permission.ACTIVITY_RECOGNITION","android.permission.VIBRATE"];const l=perms.filter(v=>!x.includes(v)).map(v=>"    <uses-permission android:name=\""+v+"\" />").join("\n");if(l){x=x.replace("<application",l+"\n\n    <application");fs.writeFileSync(p,x,"utf8");}'
+          node -e 'const fs=require("fs");const p="android/app/src/main/AndroidManifest.xml";let x=fs.readFileSync(p,"utf8");const perms=["android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION","android.permission.FOREGROUND_SERVICE","android.permission.FOREGROUND_SERVICE_LOCATION","android.permission.ACTIVITY_RECOGNITION","android.permission.VIBRATE"];const l=perms.filter(v=>!x.includes(v)).map(v=>"    <uses-permission android:name=""+v+"" />").join("\n");if(l){x=x.replace("<application",l+"\n\n    <application");fs.writeFileSync(p,x,"utf8");}'
 
       - name: Build Android APK
         working-directory: platforms/capacitor-ios-android/android
@@ -59,7 +59,7 @@ jobs:
 
   build-ios-ipa:
     name: Build Apple iOS IPA
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
